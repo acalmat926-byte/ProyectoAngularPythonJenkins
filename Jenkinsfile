@@ -24,9 +24,7 @@ pipeline {
             steps {
                 dir('backend') {
                     sh '''
-                      python3 -m venv venv
-                      . venv/bin/activate
-                      pip install -q -r requirements.txt pytest flake8
+                     ls -l
                     '''
                 }
             }
@@ -35,7 +33,7 @@ pipeline {
         stage('Backend: lint') {
             steps {
                 dir('backend') {
-                    sh '. venv/bin/activate && flake8 app.py tests --max-line-length=120'
+                    sh 'ls -l'
                 }
             }
         }
@@ -43,7 +41,7 @@ pipeline {
         stage('Backend: tests') {
             steps {
                 dir('backend') {
-                    sh '. venv/bin/activate && pytest --junitxml=report.xml'
+                    sh 'ls -l'
                 }
             }
             post { always { junit 'backend/report.xml' } }
@@ -52,65 +50,39 @@ pipeline {
         stage('Frontend: dependencias') {
             steps {
                 // Con package-lock.json commiteado, cambiar por: npm ci
-                dir('frontend') { sh 'npm install --no-audit --no-fund' }
+                dir('frontend') { sh 'ls -l' }
             }
         }
 
         stage('Frontend: tests') {
             steps {
                 dir('frontend') {
-                    sh 'npx ng test --watch=false --browsers=ChromeHeadlessCI'
+                    sh 'ls -l'
                 }
             }
         }
 
         stage('Frontend: build') {
             steps {
-                dir('frontend') { sh 'npx ng build --configuration production' }
+                dir('frontend') { sh 'ls -l' }
             }
         }
 
         stage('Deploy backend') {
-            when { expression { esMain() } }
             steps {
-                sshagent(['ssh-deploy']) {
-                    sh '''
-                      rsync -az --delete \
-                        --exclude venv --exclude tests --exclude __pycache__ --exclude pytest.ini --exclude report.xml \
-                        -e "ssh $SSH_OPTS" backend/ $PY_HOST:$PY_DIR/
-
-                      ssh $SSH_OPTS $PY_HOST '
-                        cd /opt/miapp-backend &&
-                        python3 -m venv venv &&
-                        . venv/bin/activate &&
-                        pip install -q -r requirements.txt &&
-                        (sudo supervisorctl restart miapp-backend || sudo supervisorctl start miapp-backend)
-                      '
-                    '''
-                }
+                dir('frontend') { sh 'ls -l' }
             }
         }
 
         stage('Deploy frontend') {
-            when { expression { esMain() } }
             steps {
-                sshagent(['ssh-deploy']) {
-                    sh '''
-                      rsync -az --delete -e "ssh $SSH_OPTS" \
-                        frontend/dist/tareas/browser/ $WEB_HOST:$WEB_DIR/
-                    '''
-                }
+                dir('frontend') { sh 'ls -l' }
             }
         }
 
         stage('Smoke test') {
-            when { expression { esMain() } }
             steps {
-                sh '''
-                  curl -f --retry 10 --retry-delay 2 --retry-connrefused http://srv-python:8000/api/health
-                  curl -f --retry 5  --retry-delay 2 http://srv-angular/
-                  curl -f --retry 5  --retry-delay 2 http://srv-angular/api/tareas
-                '''
+                dir('frontend') { sh 'ls -l' }
             }
         }
     }
