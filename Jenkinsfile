@@ -75,17 +75,25 @@ pipeline {
             steps {
                 sshagent(['ssh-deploy']) {
                     sh '''
+                      set -eu
+
+                      echo "[Deploy backend] Sincronizando archivos..."
                       rsync -az --delete \
+                        --itemize-changes \
                         --exclude venv --exclude tests --exclude __pycache__ --exclude pytest.ini --exclude report.xml \
                         -e "ssh $SSH_OPTS" backend/ $PY_HOST:$PY_DIR/
 
+                      echo "[Deploy backend] Instalando dependencias y reiniciando el servicio..."
                       ssh $SSH_OPTS $PY_HOST '
+                        set -eu
                         cd /opt/miapp-backend &&
                         python3 -m venv venv &&
                         . venv/bin/activate &&
-                        pip install -q -r requirements.txt &&
+                        pip install -r requirements.txt &&
                         (sudo supervisorctl restart miapp-backend || sudo supervisorctl start miapp-backend)
                       '
+
+                      echo "[Deploy backend] Despliegue terminado."
                     '''
                 }
             }
