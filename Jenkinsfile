@@ -11,7 +11,7 @@ pipeline {
         PY_HOST  = 'deploy@srv-python'
         WEB_HOST = 'deploy@srv-angular'
         PY_DIR   = '/opt/miapp-backend'
-        WEB_DIR  = '/var/www/miapp'
+        WEB_DIR  = ''
         SSH_OPTS = '-o StrictHostKeyChecking=no'
     }
 
@@ -105,7 +105,7 @@ pipeline {
                 sshagent(['ssh-deploy']) {
                     sh '''
                       rsync -az --delete -e "ssh $SSH_OPTS" \
-                        frontend/dist/tareas/browser/ $WEB_HOST:$WEB_DIR/
+                        frontend/dist/tareas/browser/ $WEB_HOST:/var/www/miapp /
                     '''
                 }
             }
